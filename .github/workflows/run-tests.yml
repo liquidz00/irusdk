@@ -1,8 +1,18 @@
 name: Run Tests
 
-on: [push, pull_request]
+# Branches run through their pull request, so one push never runs the matrix twice.
+on:
+  push:
+    branches: [main]
+  pull_request:
 
-permissions: read-all
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its older run; runs on main always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   run-tests:
