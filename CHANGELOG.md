@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.5.0] - 2026-12-30
+
 ### Added
 
 - **First `/api/v2` support**, on the same client, host and token. Iru's v2 API is in preview
