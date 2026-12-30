@@ -12,6 +12,10 @@ from .._core.errors import PaginationError
 from .._core.pagination import Page, PageResult
 from .._core.spec import RequestSpec
 
+# The client default governs an API call, not a multi-hundred-megabyte body. `write=None`
+# lets a slow link finish rather than failing an upload most of the way through.
+_UPLOAD_TIMEOUT = httpx.Timeout(connect=30.0, read=300.0, write=None, pool=30.0)
+
 
 def build_headers(token: str, config: IruConfig) -> dict[str, str]:
     """
@@ -62,6 +66,23 @@ def build_client_kwargs(base_url: str, token: str, config: IruConfig) -> dict[st
         "limits": httpx.Limits(max_connections=config.max_concurrency),
         "verify": build_verify(config),
         "follow_redirects": True,
+    }
+
+
+def build_storage_kwargs(config: IruConfig) -> dict[str, Any]:
+    """
+    Build the arguments for a bare client to the object store, carrying no Iru credentials.
+
+    The presigned policy authenticates the upload by itself. Sending the tenant token to a host
+    that is not the tenant would hand it to a third party for nothing.
+
+    :rtype: dict[str, Any]
+    """
+    return {
+        "timeout": _UPLOAD_TIMEOUT,
+        "verify": build_verify(config),
+        # Not followed: the body is a consumed file stream, so a replay would send nothing.
+        "follow_redirects": False,
     }
 
 

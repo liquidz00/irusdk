@@ -9,6 +9,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **First `/api/v2` support**, on the same client, host and token. Iru's v2 API is in preview
+  and has said its `/v2` path may change at GA, so these services may follow it.
+- **`client.windows_custom_scripts`**, sync and async: list, get, create, update, duplicate and
+  delete PowerShell audit/remediation scripts for Windows. Scripts go inline as text or as an
+  upload, signed or not, through the new `ScriptSource` input type. `ScriptSource` refuses an
+  empty script, one over 512,000 bytes, and an inline script that carries a signature block,
+  all of which Iru would answer with a 422.
+- **`client.custom_declarations`**, sync and async: the same operations for Apple DDM custom
+  declarations (Iru type `custom_settings`). A create or update is refused before sending
+  when it has no declarations, more than 100, one without `Type` or `Payload`, or a non-Apple
+  device family.
+- **`client.uploads`**, sync and async: `create`, `get`, `complete`, and `upload_file`,
+  which sends a file up to 5 GB straight to object storage and waits for Iru to accept it.
+  Signed PowerShell scripts need it.
+- Live tests for the v2 services, run by `make test-integration` with `IRU_SUBDOMAIN` and
+  `IRU_API_TOKEN` set. They create inactive, unassigned `irusdk-test-` items and delete
+  nothing, so the token needs no delete permission.
+- `LinkPagination`, the v2 paging strategy: records under `data`, the next page's cursor in
+  the `Link` header, the total in `X-Total-Count`.
+
+### Changed
+
+- Pagination strategies' `parse` takes the response headers as an optional second argument.
+- An error body in v2 `application/problem+json` form becomes a readable `detail` on the
+  exception, with the JSON Pointer to the bad field, such as
+  `Must be at most 256 characters (at /name)`.
+
 ## [v0.4.2] - 2026-10-11
 
 ### Added

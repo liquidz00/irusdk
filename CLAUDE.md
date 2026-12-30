@@ -9,6 +9,8 @@ This SDK covers the Iru API in two halves:
 - **Fleet:** devices, device actions, device details, Prism, users, tags, and blueprints.
 - **Library content:** Custom Scripts, Custom Profiles, and Custom Apps with installer upload, plus
   Self Service categories, read-only because Iru exposes no write. In-House Apps are not planned.
+  On the v2 API: Windows Custom Scripts (PowerShell) and Custom Declarations (Apple DDM), plus
+  the uploads they reference.
 
 Library authoring was left to `iructl` before 0.2.0 and moved here on purpose; the README's Scope
 section has the reasoning and the durability cost. The seam that matters now is the filesystem:
@@ -27,6 +29,14 @@ a declared set of assignments is a repository tool's job.
 - Auth is a static long-lived bearer token. There is no refresh endpoint.
 - Rate limits: 10,000 requests/hour and 50 requests/second, per tenant.
 - Wire format is snake_case, so models need no alias generator by default.
+- **v2 (`/api/v2`, preview):** same host and bearer token, but each endpoint must be enabled for
+  the token on the Access page (otherwise 403 `capability-not-enabled`). Bodies are wrapped in
+  `{"data": ...}`; errors are `application/problem+json` with an `errors` array. All library item
+  types share `/api/v2/library-items`, told apart by `type`. Iru says the `/v2` path may change at
+  GA (early 2027), so it is spelled once, in `_endpoints/library_items.py`. v2 has no per-item
+  assign call: it writes a blueprint's whole `assignment_map` via `PATCH /api/v2/blueprints/{id}`.
+  `assign_library_item` still uses v1. The v2 spec is published at
+  `https://api-docs.iru.com/api/v2/openapi.json`.
 - `spec/iru-openapi.json` is the best available reference for paths, parameters, and response
   schemas — converted from Iru's Postman collection, with inline JSON Schemas and realistic
   examples for 96 of its 133 operations. Derive models and endpoint parameters from it rather than
@@ -69,6 +79,7 @@ The API uses several envelope shapes; each maps to a strategy in `_core/paginati
 | `{offset, limit, total, cursor, data}` | `limit`/`offset` | all `/prism/*` | Yes, via `total` (note: `data`, not `results`) |
 | `{total, page, size, results}` | `page`/`size` | vulnerability management | Yes, via `total` |
 | `{next, previous, results}` | `cursor` | users, admins, audit events | No — follow the `next` URL |
+| `{data}` + `Link`/`X-Total-Count` headers | `cursor`/`limit` | every `/api/v2` list | No — `LinkPagination` |
 
 ## Services
 
@@ -82,6 +93,9 @@ The API uses several envelope shapes; each maps to a strategy in `_core/paginati
 | `client.custom_profiles` | `CustomProfilesAPI` / `AsyncCustomProfilesAPI` | Count envelope, `page` param; payload sent multipart |
 | `client.custom_apps` | `CustomAppsAPI` / `AsyncCustomAppsAPI` | Count envelope, `page` param; `upload` goes to object storage, not the tenant |
 | `client.self_service` | `SelfServiceAPI` / `AsyncSelfServiceAPI` | `categories()` only |
+| `client.windows_custom_scripts` | `WindowsCustomScriptsAPI` / `AsyncWindowsCustomScriptsAPI` | v2 type `windows_custom_script`; scripts are write-only |
+| `client.custom_declarations` | `CustomDeclarationsAPI` / `AsyncCustomDeclarationsAPI` | v2 type `custom_settings` |
+| `client.uploads` | `UploadsAPI` / `AsyncUploadsAPI` | v2; `upload_file` drives presigned POST only |
 
 `pages()` exists only where volume warrants it — currently devices and blueprints.
 

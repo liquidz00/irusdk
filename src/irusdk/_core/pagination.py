@@ -15,15 +15,19 @@ bare JSON array                                  ``limit``/``offset``  ``/device
 ``{offset, limit, total, cursor, data}``         ``limit``/``offset``  ``/prism/*``
 ``{total, page, size, results}``                 ``page``/``size``     vulnerability management
 ``{next, previous, results}``                    ``cursor``            users, admins, audit events
+``{data}`` + ``Link`` / ``X-Total-Count`` headers  ``cursor``/``limit``  every ``/api/v2`` list
 ===============================================  ==================  ==========================
 """
 
 import math
+import re
 from dataclasses import dataclass, field
-from typing import Any, Generic, Protocol, TypeVar
-from urllib.parse import parse_qsl, urlparse
+from typing import Any, Generic, Mapping, Protocol, TypeVar
+from urllib.parse import parse_qs, parse_qsl, urlparse
 
 T = TypeVar("T")
+
+_NEXT_LINK = re.compile(r'<([^>]+)>\s*;[^,]*\brel="?next"?', re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -72,8 +76,8 @@ class PaginationStrategy(Protocol):
         """Query parameters for the first page."""
         ...
 
-    def parse(self, body: Any) -> PageResult:
-        """Decode a response body into a :class:`PageResult`."""
+    def parse(self, body: Any, headers: Mapping[str, str] | None = None) -> PageResult:
+        """Decode a response body, and its headers where they carry paging, into a page."""
         ...
 
     def next_params(self, prev: PageResult, page_size: int, fetched: int) -> dict[str, Any] | None:
@@ -98,6 +102,16 @@ def _extract_next_params(body: Any) -> dict[str, Any] | None:
     return dict(parse_qsl(urlparse(str(nxt)).query)) or None
 
 
+def _header(headers: Mapping[str, str] | None, name: str) -> str | None:
+    """Read a header case-insensitively, whether or not the mapping already is."""
+    if not headers:
+        return None
+    if (value := headers.get(name)) is not None:
+        return value
+    lowered = name.lower()
+    return next((v for k, v in headers.items() if k.lower() == lowered), None)
+
+
 class OffsetPagination:
     """
     ``limit`` / ``offset`` paging.
@@ -118,7 +132,7 @@ class OffsetPagination:
     def first_params(self, page_size: int) -> dict[str, Any]:
         return {"limit": page_size, "offset": 0}
 
-    def parse(self, body: Any) -> PageResult:
+    def parse(self, body: Any, headers: Mapping[str, str] | None = None) -> PageResult:
         if self.results_key is None:
             items = body if isinstance(body, list) else []
             return PageResult(items=list(items), raw=body)
@@ -180,7 +194,7 @@ class PagePagination:
     def first_params(self, page_size: int) -> dict[str, Any]:
         return self._page_params(1, page_size)
 
-    def parse(self, body: Any) -> PageResult:
+    def parse(self, body: Any, headers: Mapping[str, str] | None = None) -> PageResult:
         envelope = body if isinstance(body, dict) else {}
         total = envelope.get(self.total_key)
         return PageResult(
@@ -232,7 +246,7 @@ class CursorPagination:
     def first_params(self, page_size: int) -> dict[str, Any]:
         return {self.size_param: page_size} if self.size_param else {}
 
-    def parse(self, body: Any) -> PageResult:
+    def parse(self, body: Any, headers: Mapping[str, str] | None = None) -> PageResult:
         envelope = body if isinstance(body, dict) else {}
         return PageResult(
             items=list(envelope.get(self.results_key) or []),
@@ -245,3 +259,47 @@ class CursorPagination:
 
     def plan(self, first: PageResult, page_size: int) -> list[dict[str, Any]] | None:
         return None
+
+
+class LinkPagination:
+    """
+    The ``/api/v2`` paging: records under ``data``, the next page in a ``Link`` header.
+
+    The total arrives as ``X-Total-Count``, but the cursor is opaque, so pages are still walked
+    serially. Only the ``cursor`` is lifted from the next-page URL; the caller's own filters stay
+    on the request, which keeps a repeated filter such as ``type=a&type=b`` intact.
+
+    :param results_key: Envelope key holding the records.
+    :type results_key: str
+    """
+
+    def __init__(self, results_key: str = "data") -> None:
+        self.results_key = results_key
+
+    def first_params(self, page_size: int) -> dict[str, Any]:
+        return {"limit": page_size}
+
+    def parse(self, body: Any, headers: Mapping[str, str] | None = None) -> PageResult:
+        envelope = body if isinstance(body, dict) else {}
+        total = _header(headers, "X-Total-Count")
+        return PageResult(
+            items=list(envelope.get(self.results_key) or []),
+            total=int(total) if total and total.isdigit() else None,
+            next_params=self._next_cursor(_header(headers, "Link")),
+            raw=body,
+        )
+
+    def next_params(self, prev: PageResult, page_size: int, fetched: int) -> dict[str, Any] | None:
+        if not prev.next_params:
+            return None
+        return {**prev.next_params, "limit": page_size}
+
+    def plan(self, first: PageResult, page_size: int) -> list[dict[str, Any]] | None:
+        return None
+
+    @staticmethod
+    def _next_cursor(link: str | None) -> dict[str, Any] | None:
+        if not link or not (match := _NEXT_LINK.search(link)):
+            return None
+        cursor = parse_qs(urlparse(match.group(1)).query).get("cursor")
+        return {"cursor": cursor[0]} if cursor else None

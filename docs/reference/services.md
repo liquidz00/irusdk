@@ -63,6 +63,42 @@ on. The async twins carry the same methods and signatures; only `await` and `asy
    :members:
 ```
 
+## Windows custom scripts
+
+On Iru's v2 API, in preview.
+
+```{eval-rst}
+.. autoclass:: irusdk.services.windows_custom_scripts.WindowsCustomScriptsAPI
+   :members:
+
+.. autoclass:: irusdk.services.windows_custom_scripts.AsyncWindowsCustomScriptsAPI
+   :members:
+```
+
+## Custom declarations
+
+On Iru's v2 API, in preview.
+
+```{eval-rst}
+.. autoclass:: irusdk.services.custom_declarations.CustomDeclarationsAPI
+   :members:
+
+.. autoclass:: irusdk.services.custom_declarations.AsyncCustomDeclarationsAPI
+   :members:
+```
+
+## Uploads
+
+On Iru's v2 API, in preview.
+
+```{eval-rst}
+.. autoclass:: irusdk.services.uploads.UploadsAPI
+   :members:
+
+.. autoclass:: irusdk.services.uploads.AsyncUploadsAPI
+   :members:
+```
+
 ## Self Service
 
 ```{eval-rst}

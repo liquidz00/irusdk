@@ -11,12 +11,18 @@ from ._transport.async_transport import AsyncTransport
 from ._transport.sync_transport import SyncTransport
 from .services.blueprints import AsyncBlueprintsAPI, BlueprintsAPI
 from .services.custom_apps import AsyncCustomAppsAPI, CustomAppsAPI
+from .services.custom_declarations import AsyncCustomDeclarationsAPI, CustomDeclarationsAPI
 from .services.custom_profiles import AsyncCustomProfilesAPI, CustomProfilesAPI
 from .services.custom_scripts import AsyncCustomScriptsAPI, CustomScriptsAPI
 from .services.devices import AsyncDevicesAPI, DevicesAPI
 from .services.self_service import AsyncSelfServiceAPI, SelfServiceAPI
 from .services.tags import AsyncTagsAPI, TagsAPI
+from .services.uploads import AsyncUploadsAPI, UploadsAPI
 from .services.users import AsyncUsersAPI, UsersAPI
+from .services.windows_custom_scripts import (
+    AsyncWindowsCustomScriptsAPI,
+    WindowsCustomScriptsAPI,
+)
 
 
 class IruClient:
@@ -56,6 +62,9 @@ class IruClient:
     :ivar custom_profiles: Custom profile operations.
     :ivar custom_apps: Custom app operations (read-only).
     :ivar self_service: Self Service operations.
+    :ivar windows_custom_scripts: Windows custom script (PowerShell) operations, on the v2 API.
+    :ivar custom_declarations: Custom declaration (Apple DDM) operations, on the v2 API.
+    :ivar uploads: File uploads for v2 library items, such as signed PowerShell scripts.
     """
 
     def __init__(
@@ -81,6 +90,9 @@ class IruClient:
         self.custom_profiles = CustomProfilesAPI(self._transport)
         self.custom_apps = CustomAppsAPI(self._transport)
         self.self_service = SelfServiceAPI(self._transport)
+        self.windows_custom_scripts = WindowsCustomScriptsAPI(self._transport)
+        self.custom_declarations = CustomDeclarationsAPI(self._transport)
+        self.uploads = UploadsAPI(self._transport)
 
     def close(self) -> None:
         """Release the underlying connection pool. Idempotent, and optional."""
@@ -134,6 +146,9 @@ class AsyncIruClient:
     :ivar custom_profiles: Custom profile operations.
     :ivar custom_apps: Custom app operations (read-only).
     :ivar self_service: Self Service operations.
+    :ivar windows_custom_scripts: Windows custom script (PowerShell) operations, on the v2 API.
+    :ivar custom_declarations: Custom declaration (Apple DDM) operations, on the v2 API.
+    :ivar uploads: File uploads for v2 library items, such as signed PowerShell scripts.
     """
 
     def __init__(
@@ -159,6 +174,9 @@ class AsyncIruClient:
         self.custom_profiles = AsyncCustomProfilesAPI(self._transport)
         self.custom_apps = AsyncCustomAppsAPI(self._transport)
         self.self_service = AsyncSelfServiceAPI(self._transport)
+        self.windows_custom_scripts = AsyncWindowsCustomScriptsAPI(self._transport)
+        self.custom_declarations = AsyncCustomDeclarationsAPI(self._transport)
+        self.uploads = AsyncUploadsAPI(self._transport)
 
     async def aclose(self) -> None:
         """Release the underlying connection pool. Idempotent, and optional."""

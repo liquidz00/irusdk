@@ -170,7 +170,7 @@ class AsyncTransport:
 
     async def _fetch_page(self, spec: PagedSpec[Any], params: dict[str, Any]) -> PageResult:
         response = await self._request(spec.base.with_params(params))
-        return spec.strategy.parse(decode_json(response))
+        return spec.strategy.parse(decode_json(response), response.headers)
 
     async def _request(self, spec: RequestSpec[Any], **kwargs: Any) -> httpx.Response:
         """Send one request, applying the rate limiter and the retry policy."""

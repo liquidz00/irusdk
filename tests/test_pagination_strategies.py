@@ -1,6 +1,11 @@
 """Pagination strategy logic, tested against synthetic envelopes with no HTTP involved."""
 
-from irusdk._core.pagination import CursorPagination, OffsetPagination, PagePagination
+from irusdk._core.pagination import (
+    CursorPagination,
+    LinkPagination,
+    OffsetPagination,
+    PagePagination,
+)
 
 
 def test_bare_array_reports_no_total() -> None:
@@ -115,3 +120,24 @@ def test_cursor_pagination_uses_a_configurable_size_parameter() -> None:
 def test_cursor_pagination_can_send_no_size_parameter() -> None:
     # /tags returns a next URL but documents no page parameter to send.
     assert CursorPagination(size_param=None).first_params(50) == {}
+
+
+def test_link_pagination_reads_paging_from_headers() -> None:
+    strategy = LinkPagination()
+    page = strategy.parse(
+        {"data": [{"id": "a"}]},
+        {"x-total-count": "7", "link": '<https://t/api/v2/x?type=a&type=b&cursor=c2>; rel="next"'},
+    )
+
+    assert page.total == 7
+    assert page.next_params == {"cursor": "c2"}
+    assert strategy.next_params(page, 50, 1) == {"cursor": "c2", "limit": 50}
+    assert strategy.plan(page, 50) is None
+
+
+def test_link_pagination_stops_without_a_next_link() -> None:
+    strategy = LinkPagination()
+    page = strategy.parse({"data": [{"id": "a"}]}, {"Link": '<https://t/x?cursor=p>; rel="prev"'})
+
+    assert page.next_params is None
+    assert strategy.next_params(page, 50, 1) is None

@@ -55,6 +55,7 @@ The table below describes the whole API, including endpoints this SDK does not w
 | `{offset, limit, total, cursor, data}` | `limit`/`offset` | all `/prism/*` | Yes |
 | `{total, page, size, results}` | `page`/`size` | vulnerability management | Yes |
 | `{next, previous, results}` | `cursor` | users, admins, audit events | No — cursors are serial |
+| `{data}`, next page in the `Link` header | `cursor`/`limit` | every `/api/v2` list | No — cursors are serial |
 
 Where the API reports a total, the SDK fetches the first page, computes every remaining page's
 coordinates, and requests them concurrently in bounded batches. Where it does not — the device list
