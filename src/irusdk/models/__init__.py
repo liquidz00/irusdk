@@ -15,13 +15,27 @@ from .base import BlankAsNone, Model, UpstreamModel
 from .blueprints import Blueprint, EnrollmentCode
 from .common import BlueprintRef, UserRef
 from .custom_apps import CustomApp, CustomAppUpload, InstallEnforcement, InstallType
+from .custom_declarations import (
+    CustomDeclarations,
+    CustomDeclarationsConfiguration,
+    DeclarationChannel,
+)
 from .custom_profiles import CustomProfile
 from .custom_scripts import CustomScript, ExecutionFrequency
 from .devices import Device
-from .library import LibraryItem
+from .library import DeviceFamily, LibraryItem, LibraryItemDetail
 from .self_service import SelfServiceCategory
 from .tags import Tag
+from .uploads import Upload, UploadInstructions, UploadState, UploadStrategy
 from .users import User, UserIntegration
+from .windows_custom_scripts import (
+    ExecutionArchitecture,
+    ScriptMode,
+    ScriptSource,
+    StoredScript,
+    WindowsCustomScript,
+    WindowsCustomScriptConfiguration,
+)
 
 __all__ = [
     "BlankAsNone",
@@ -29,19 +43,34 @@ __all__ = [
     "BlueprintRef",
     "CustomApp",
     "CustomAppUpload",
+    "CustomDeclarations",
+    "CustomDeclarationsConfiguration",
     "CustomProfile",
     "CustomScript",
+    "DeclarationChannel",
     "Device",
+    "DeviceFamily",
     "EnrollmentCode",
+    "ExecutionArchitecture",
     "ExecutionFrequency",
     "InstallEnforcement",
     "InstallType",
     "LibraryItem",
+    "LibraryItemDetail",
     "Model",
+    "ScriptMode",
+    "ScriptSource",
     "SelfServiceCategory",
+    "StoredScript",
     "Tag",
+    "Upload",
+    "UploadInstructions",
+    "UploadState",
+    "UploadStrategy",
     "UpstreamModel",
     "User",
     "UserIntegration",
     "UserRef",
+    "WindowsCustomScript",
+    "WindowsCustomScriptConfiguration",
 ]

@@ -111,6 +111,28 @@ class PayloadTransferError(IruError):
     default_message = "Failed to transfer the installer to object storage"
 
 
+def _render_problems(problems: list[Any]) -> str | None:
+    """
+    Flatten a v2 ``application/problem+json`` ``errors`` array into one readable line.
+
+    Each entry's ``detail`` (or ``title``) is kept, followed by the JSON Pointer to the offending
+    field when Iru names one, so a 422 reads ``Must be at most 256 characters (at /name)``.
+
+    :rtype: str | None
+    """
+    rendered = []
+    for problem in problems:
+        if not isinstance(problem, Mapping):
+            rendered.append(str(problem))
+            continue
+        text = problem.get("detail") or problem.get("title")
+        if not text:
+            continue
+        pointer = problem.get("pointer")
+        rendered.append(f"{text} (at {pointer})" if pointer else str(text))
+    return "; ".join(rendered) or None
+
+
 def extract_error_detail(body: Any) -> str | None:
     """
     Pull a human-readable detail string out of an error response body.
@@ -121,6 +143,9 @@ def extract_error_detail(body: Any) -> str | None:
     """
     if not isinstance(body, Mapping):
         return None
+    problems = body.get("errors")
+    if isinstance(problems, list) and (rendered := _render_problems(problems)):
+        return rendered
     for key in _ERROR_BODY_KEYS:
         if value := body.get(key):
             return str(value)

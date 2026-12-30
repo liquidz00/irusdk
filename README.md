@@ -80,6 +80,39 @@ asyncio.run(main())
 | `client.custom_profiles` | list, get, create, update, delete |
 | `client.custom_apps` | list, get, create, update, installer upload |
 | `client.self_service` | categories |
+| `client.windows_custom_scripts` | list, get, create, update, duplicate, delete (v2, preview) |
+| `client.custom_declarations` | list, get, create, update, duplicate, delete (v2, preview) |
+| `client.uploads` | create, get, complete, file upload (v2, preview) |
+
+### The v2 API
+
+Iru's v2 API is in preview, and some library item types exist only there. `irusdk` uses it for
+those, on the same client, host and token as everything else:
+
+```python
+from irusdk.models import ScriptSource
+
+script = client.windows_custom_scripts.create(
+    name="BitLocker on",
+    audit_script="if ((Get-BitLockerVolume C:).ProtectionStatus -eq 'On') { exit 0 } exit 1",
+    remediation_script=ScriptSource.text("Enable-BitLocker -MountPoint C: -UsedSpaceOnly"),
+)
+
+client.custom_declarations.create(
+    name="Passcode",
+    install_on_device_families=["mac"],
+    declarations=[
+        {
+            "Type": "com.apple.configuration.passcode.settings",
+            "Payload": {"MinimumLength": 12},
+        }
+    ],
+)
+```
+
+The token needs each v2 endpoint switched on under Settings > Access; one that is not answers
+403 `capability-not-enabled`, raised as `AuthenticationError`. Iru has said the `/v2` path may
+change when v2 leaves preview, so expect these services to follow it.
 
 ### Pagination
 
@@ -118,6 +151,8 @@ blueprints — and, from 0.2.0, **library-content authoring**.
 | Custom Profiles | available |
 | Self Service categories | available (read-only; Iru exposes no write) |
 | Custom Apps | list, get, create, update, and installer upload |
+| Windows Custom Scripts (PowerShell) | available, on the v2 API (preview) |
+| Custom Declarations (Apple DDM) | available, on the v2 API (preview) |
 | In-House Apps | not planned |
 
 Earlier releases left authoring to [`iructl`](https://github.com/kandji-inc/iructl) on the

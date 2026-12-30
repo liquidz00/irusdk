@@ -9,7 +9,7 @@ import httpx
 
 from .._core.errors import PayloadTransferError, ServerError
 from .._endpoints import custom_apps as endpoints
-from .._transport._common import build_verify
+from .._transport._common import build_storage_kwargs
 from .._transport.async_transport import AsyncTransport
 from .._transport.sync_transport import SyncTransport
 from ..models.custom_apps import CustomApp, CustomAppUpload
@@ -20,10 +20,6 @@ _UPLOAD_SUCCESS = 204
 
 _OCTET_STREAM = "application/octet-stream"
 
-# The client default governs an API call, not a multi-hundred-megabyte body. `write=None`
-# lets a slow link finish rather than failing an upload most of the way through.
-_UPLOAD_TIMEOUT = httpx.Timeout(connect=30.0, read=300.0, write=None, pool=30.0)
-
 # Iru answers 503 "The upload is still being processed" while it finalizes a freshly uploaded
 # installer, so the create or update that follows an upload has to wait it out. The transport
 # will not: a POST is not idempotent, so it is never retried. Only this status is waited on,
@@ -31,20 +27,6 @@ _UPLOAD_TIMEOUT = httpx.Timeout(connect=30.0, read=300.0, write=None, pool=30.0)
 _PROCESSING_STATUS = 503
 _PROCESSING_BUDGET = 300.0
 _PROCESSING_BACKOFF_CAP = 30.0
-
-
-def _storage_kwargs(transport: SyncTransport | AsyncTransport) -> dict[str, Any]:
-    """Build a bare client for the object store, carrying no Iru credentials.
-
-    The presigned policy authenticates the upload by itself. Sending the tenant token to a
-    host that is not the tenant would hand it to a third party for nothing.
-    """
-    return {
-        "timeout": _UPLOAD_TIMEOUT,
-        "verify": build_verify(transport.config),
-        # Not followed: the body is a consumed file stream, so a replay would send nothing.
-        "follow_redirects": False,
-    }
 
 
 def _upload_parts(reservation: CustomAppUpload, file: Path, stream: Any) -> dict[str, Any]:
@@ -131,7 +113,10 @@ class CustomAppsAPI:
         :rtype: str
         """
         reservation = self._transport.send(endpoints.request_upload(name or file.name))
-        with httpx.Client(**_storage_kwargs(self._transport)) as storage, file.open("rb") as body:
+        with (
+            httpx.Client(**build_storage_kwargs(self._transport.config)) as storage,
+            file.open("rb") as body,
+        ):
             response = storage.post(
                 reservation.post_url or "", **_upload_parts(reservation, file, body)
             )
@@ -202,7 +187,7 @@ class AsyncCustomAppsAPI:
     @copy_doc(CustomAppsAPI.upload)
     async def upload(self, file: Path, *, name: str | None = None) -> str:
         reservation = await self._transport.send(endpoints.request_upload(name or file.name))
-        async with httpx.AsyncClient(**_storage_kwargs(self._transport)) as storage:
+        async with httpx.AsyncClient(**build_storage_kwargs(self._transport.config)) as storage:
             with file.open("rb") as body:
                 response = await storage.post(
                     reservation.post_url or "", **_upload_parts(reservation, file, body)

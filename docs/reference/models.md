@@ -69,11 +69,17 @@ reporting in. Those appear in `model_dump()`; the few that depend on the current
 
 ## Library items
 
-Read-only, as they appear on a blueprint or device. This SDK does not author library content — see
-{doc}`../guide/scope`.
+`LibraryItem` is the v1 summary, as an item appears on a blueprint or device.
+`LibraryItemDetail` is what every v2 library item shares, whatever its type.
 
 ```{eval-rst}
 .. autopydantic_model:: irusdk.models.library.LibraryItem
+
+.. autopydantic_model:: irusdk.models.library.LibraryItemDetail
+
+.. autoclass:: irusdk.models.library.DeviceFamily
+   :members:
+   :undoc-members:
 ```
 
 ## Custom scripts
@@ -90,6 +96,58 @@ Read-only, as they appear on a blueprint or device. This SDK does not author lib
 
 ```{eval-rst}
 .. autopydantic_model:: irusdk.models.custom_profiles.CustomProfile
+```
+
+## Windows custom scripts
+
+`ScriptSource` is the exception to the warning above: it is an input, and it does check the
+limits Iru enforces.
+
+```{eval-rst}
+.. autoclass:: irusdk.models.windows_custom_scripts.ScriptSource
+   :members:
+
+.. autopydantic_model:: irusdk.models.windows_custom_scripts.WindowsCustomScript
+
+.. autopydantic_model:: irusdk.models.windows_custom_scripts.WindowsCustomScriptConfiguration
+
+.. autopydantic_model:: irusdk.models.windows_custom_scripts.StoredScript
+
+.. autoclass:: irusdk.models.windows_custom_scripts.ExecutionArchitecture
+   :members:
+   :undoc-members:
+
+.. autoclass:: irusdk.models.windows_custom_scripts.ScriptMode
+   :members:
+   :undoc-members:
+```
+
+## Custom declarations
+
+```{eval-rst}
+.. autopydantic_model:: irusdk.models.custom_declarations.CustomDeclarations
+
+.. autopydantic_model:: irusdk.models.custom_declarations.CustomDeclarationsConfiguration
+
+.. autoclass:: irusdk.models.custom_declarations.DeclarationChannel
+   :members:
+   :undoc-members:
+```
+
+## Uploads
+
+```{eval-rst}
+.. autopydantic_model:: irusdk.models.uploads.Upload
+
+.. autopydantic_model:: irusdk.models.uploads.UploadInstructions
+
+.. autoclass:: irusdk.models.uploads.UploadState
+   :members:
+   :undoc-members:
+
+.. autoclass:: irusdk.models.uploads.UploadStrategy
+   :members:
+   :undoc-members:
 ```
 
 ## Self Service
